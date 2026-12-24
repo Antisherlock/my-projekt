@@ -42,7 +42,7 @@ function show(){
  if(!items.length){
   const check=el(top,'input');check.type='checkbox';el(top,'span',' Разрешаю проверку трёх учебных наборов ');
   button(top,'Создать заявку',async()=>{
-   if(!check.checked)return;
+   if(!check.checked){check.required=true;check.reportValidity();return}
    items=platforms.map(p=>({id:p.id,log:[0],ids:[]}));await save();
   });return;
  }
@@ -56,13 +56,30 @@ function show(){
  button(top,'Отозвать согласие',async()=>{items=[];await save()},'quiet');
  for(const x of items){
   const p=platforms.find(p=>p.id===x.id),row=el(root,'article');
-  el(row,'strong',p.name+' · '+statuses[x.log.at(-1)]);
+  el(row,'strong','Учебно · '+p.name+' · '+statuses[x.log.at(-1)]);
   el(row,'p',x.log.map(n=>statuses[n]).join(' → '));
   if(!x.ids.length)continue;
   const box=el(row,'details');el(box,'summary','Проект заявления · '+x.ids.length+' зап.');
   el(box,'p',draft(p,x.ids),'draft');
   if(x.log.at(-1)===6)button(box,'Подтвердить учебный проект',async()=>{x.log.push(15);await save()});
-  else el(row,'p','Проект согласован. Для реальной подачи требуется отдельная проверка канала.');
+  else {
+   el(row,'p','Проект согласован. Для реальной подачи требуется отдельная проверка канала.');
+   if(!x.simulated)button(row,'Смоделировать ответ · '+p.name,async()=>{
+    x.simulated=true;x.log.push(8);
+    if(p.id==='avito'){
+     x.log.push(11);
+     const left=scan(p,'demo','demo@example.invalid',fixture(p));
+     if(left.length)x.log.push(15);
+    }else if(p.id==='youla')x.log.push(9,5);
+    else x.log.push(9);
+    await save();
+   });
+   else el(row,'p',({
+    avito:'Учебный ответ об удалении не подтверждён. При повторном сравнении обнаружены обе записи.',
+    youla:'Учебное отправление TEST-YOULA. В сценарии запрошена идентификация. Применимость процедуры нужно уточнить.',
+    cian:'Учебная заявка передана на рассмотрение. Окончательного решения нет.'
+   })[p.id]);
+  }
  }
 }
 login();
